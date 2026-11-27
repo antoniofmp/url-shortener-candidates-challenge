@@ -143,3 +143,7 @@ vite.config.ts.timestamp-*
 
 # Claude code
 .claude/settings.local.json
+
+# SQLite databases (local dev)
+applications/web/prisma/*.db
+applications/web/prisma/*.db-journal
