@@ -8,3 +8,11 @@ services:
     environment:
       - NODE_ENV=production
       - PUBLIC_URL=http://localhost:3000
+      - DATABASE_URL=file:/data/app.db
+    volumes:
+      # Named volume holding the SQLite file: data survives restarts, rebuilds and `down`.
+      - db-data:/data
+    restart: unless-stopped
+
+volumes:
+  db-data:
