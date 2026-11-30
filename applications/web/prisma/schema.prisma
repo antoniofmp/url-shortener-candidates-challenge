@@ -1,0 +1,27 @@
+// Prisma schema for the URL shortener.
+// Run `pnpm db:migrate` after editing it, and commit the generated migration.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  // SQLite file. Relative paths are resolved from this folder (applications/web/prisma/), e.g. "file:./dev.db".
+  url      = env("DATABASE_URL")
+}
+
+model Url {
+  id            Int       @id @default(autoincrement())
+  /// Normalised destination URL. Unique => the same URL is only ever shortened once (de-duplication)
+  /// and also serves as the lookup index for that check.
+  originalUrl   String    @unique @map("original_url")
+  /// The short code only (e.g. "aB3xK9q"), not the full public URL. Unique => a collision can
+  /// never silently overwrite another link, and it is the lookup index for every redirect.
+  shortenedUrl  String    @unique @map("shortened_url")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  lastClickedAt DateTime? @map("last_clicked_at")
+  clickCount    Int       @default(0) @map("click_count")
+
+  @@map("urls")
+}
