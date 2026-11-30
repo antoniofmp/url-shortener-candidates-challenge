@@ -1,98 +1,132 @@
-import { Form, useActionData } from "react-router";
+import { ArrowRight, ExternalLink, LoaderCircle, MousePointerClick } from "lucide-react";
+import { data, Form, Link, useNavigation } from "react-router";
 import type { Route } from "./+types/_index";
-import {
-  baseUrl,
-  shortenedUrls,
-  generateShortCode,
-} from "@url-shortener/engine";
+import { CopyButton } from "~/components/copy-button";
+import { Alert } from "~/components/ui/alert";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
+import { createShortLink } from "~/lib/links.server";
 
-export function loader() {
-  return {
-    baseUrl: baseUrl ? baseUrl + "/s/" : "-",
-  };
+export function meta({}: Route.MetaArgs) {
+  return [
+    { title: "Shortly · URL shortener" },
+    { name: "description", content: "Shorten your URLs quickly and track their clicks." },
+  ];
 }
 
 export async function action({ request }: Route.ActionArgs) {
   const formData = await request.formData();
-  const url = formData.get("url") as string;
+  const result = await createShortLink(formData.get("url"));
 
-  if (!url) {
-    return { error: "URL is required" };
+  if (!result.ok) {
+    return data({ link: null, error: result.message }, { status: result.status });
   }
-
-  const shortCode = generateShortCode();
-
-  shortenedUrls.set(shortCode, url);
-
-  return {
-    shortenedUrl: `${baseUrl}/s/${shortCode}`,
-  };
+  return { link: result.link, error: null };
 }
 
-export function meta({}: Route.MetaArgs) {
-  return [
-    { title: "URL Shortener" },
-    { name: "description", content: "Shorten your URLs quickly and easily" },
-  ];
-}
-
-export default function Index({ loaderData }: Route.ComponentProps) {
-  const { baseUrl } = loaderData;
-  const actionData = useActionData<typeof action>();
+export default function Index({ actionData }: Route.ComponentProps) {
+  const navigation = useNavigation();
+  const submitting = navigation.state === "submitting";
+  const error = actionData?.error ?? null;
+  const link = actionData?.link ?? null;
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-lime-400 via-pink-500 to-cyan-300">
-      <div className="bg-yellow-300 p-12 rounded-none border-8 border-dashed border-purple-600 w-full max-w-lg rotate-1 shadow-2xl shadow-red-500">
-        <h1 className="text-4xl font-mono italic text-center mb-8 text-fuchsia-600 underline decoration-wavy decoration-green-500 tracking-widest">
-          ~*~ URL Shortener ~*~
+    <div className="mx-auto flex max-w-2xl flex-col gap-6">
+      <div className="space-y-2 text-center">
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+          URL Shortener
         </h1>
-
-        <Form method="post" className="flex flex-col gap-6">
-          <input
-            type="text"
-            name="url"
-            placeholder="Enter your URL here..."
-            required
-            className="w-full px-4 py-3 text-base bg-orange-200 border-4 border-blue-600 text-purple-800 placeholder-red-400 rounded focus:outline-none"
-          />
-
-          <div>
-            <button
-              type="submit"
-              className="w-full px-4 py-3 text-base bg-red-500 hover:bg-lime-500 text-yellow-200 border-4 border-teal-400 rounded-full skew-x-3 cursor-pointer"
-            >
-              ★ SHORTEN IT ★
-            </button>
-            <p className="text-sm text-indigo-800 mt-3 text-center font-bold bg-cyan-200 p-2 border-2 border-dotted border-orange-500">
-              Your shortened URL will start with {baseUrl}
-            </p>
-          </div>
-        </Form>
-
-        {actionData?.shortenedUrl && (
-          <div className="mt-8 p-4 bg-violet-400 rounded-3xl border-4 border-double border-yellow-500 -rotate-1">
-            <p className="text-lg text-lime-300 mb-2 font-black uppercase">
-              Your shortened URL:
-            </p>
-            <a
-              href={actionData.shortenedUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-red-200 break-all font-mono text-xl hover:text-blue-900 bg-pink-600 p-2 block"
-            >
-              {actionData.shortenedUrl}
-            </a>
-          </div>
-        )}
-
-        {actionData?.error && (
-          <div className="mt-8 p-4 bg-lime-500 rounded-none border-8 border-solid border-red-700">
-            <p className="text-2xl text-blue-800 font-black">
-              {actionData.error}
-            </p>
-          </div>
-        )}
+        <p className="text-muted-foreground">
+          Paste a URL, get a short link, and see how many people click it.
+        </p>
       </div>
-    </main>
+
+      <Card>
+        <CardContent className="pt-6">
+          {/* noValidate: validation messages come from the server so web and API agree. */}
+          <Form method="post" noValidate className="flex flex-col gap-3">
+            <Label htmlFor="url">Destination URL</Label>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Input
+                id="url"
+                name="url"
+                type="text"
+                inputMode="url"
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                placeholder="https://example.com/a/very/long/link"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? "url-error" : undefined}
+                disabled={submitting}
+              />
+              <Button type="submit" size="lg" disabled={submitting} className="sm:w-36">
+                {submitting ? (
+                  <>
+                    <LoaderCircle className="animate-spin" />
+                    Shortening…
+                  </>
+                ) : (
+                  "Shorten"
+                )}
+              </Button>
+            </div>
+            {error && (
+              <Alert id="url-error" variant="destructive">
+                {error}
+              </Alert>
+            )}
+          </Form>
+        </CardContent>
+      </Card>
+
+      {link && (
+        <Card aria-live="polite">
+          <CardHeader>
+            <CardTitle>Your short link is ready</CardTitle>
+            <CardDescription className="break-all">
+              Redirects to {link.originalUrl}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-2 pl-3">
+              <a
+                href={link.shortUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-w-0 flex-1 truncate font-mono text-sm font-medium text-primary hover:underline"
+              >
+                {link.shortUrl}
+              </a>
+              <CopyButton value={link.shortUrl} withLabel />
+              <Button asChild variant="ghost" size="icon">
+                <a
+                  href={link.shortUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Open short link in a new tab"
+                >
+                  <ExternalLink />
+                </a>
+              </Button>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Badge variant="secondary">
+                <MousePointerClick className="size-3" />
+                {link.clickCount} clicks so far
+              </Badge>
+              <Button asChild variant="link" size="sm">
+                <Link to="/links">
+                  View all links <ArrowRight />
+                </Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
   );
 }

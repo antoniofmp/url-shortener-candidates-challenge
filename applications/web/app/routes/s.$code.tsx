@@ -1,15 +1,26 @@
-import { redirect } from "react-router";
+import { data, redirect } from "react-router";
 import type { Route } from "./+types/s.$code";
-import { shortenedUrls } from "@url-shortener/engine";
+import { resolveLink } from "~/lib/links.server";
 
-export function loader({ params }: Route.LoaderArgs) {
-  const { code } = params;
+/**
+ * The public short link: /s/:code.
+ * Looks the code up, records the click (atomically, inside the use case) and redirects.
+ *
+ * 302 (temporary) on purpose: browsers cache 301s forever, so repeat visits would never
+ * reach the server again and the click statistics would be wrong.
+ */
+export async function loader({ params }: Route.LoaderArgs) {
+  const destination = await resolveLink(params.code);
 
-  const url = shortenedUrls.get(code);
-
-  if (!url) {
-    throw new Response("Not Found", { status: 404 });
+  if (!destination) {
+    throw data(
+      { message: "That short link doesn't exist or may have been removed." },
+      { status: 404 },
+    );
   }
 
-  return redirect(url);
+  return redirect(destination, {
+    status: 302,
+    headers: { "Cache-Control": "no-store" },
+  });
 }
