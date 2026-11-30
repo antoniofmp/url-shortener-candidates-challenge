@@ -15,6 +15,7 @@ export type InvalidUrlReason =
   | "EMPTY"
   | "TOO_LONG"
   | "MALFORMED"
+  | "INVALID_HOST"
   | "UNSUPPORTED_PROTOCOL"
   | "HAS_CREDENTIALS"
   | "SELF_REFERENCE";

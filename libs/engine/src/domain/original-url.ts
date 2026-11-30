@@ -68,7 +68,21 @@ export class OriginalUrl {
         "That doesn't look like a valid URL. Try something like https://example.com.",
       );
     }
+    if (!isPlausiblePublicHost(url.hostname)) {
+      throw new InvalidUrlError(
+        "INVALID_HOST",
+        "Enter a full domain name, like example.com.",
+      );
+    }
 
     return new OriginalUrl(url.href, url.host);
   }
+}
+
+function isPlausiblePublicHost(hostname: string): boolean {
+  if (hostname === "localhost") return true;
+
+  const withoutTrailingDot = hostname.endsWith(".") ? hostname.slice(0, -1) : hostname;
+  const labels = withoutTrailingDot.split(".");
+  return labels.length >= 2 && labels.every((label) => label !== "");
 }

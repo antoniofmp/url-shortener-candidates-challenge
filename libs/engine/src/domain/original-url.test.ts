@@ -71,6 +71,22 @@ describe("OriginalUrl", () => {
     expect(reasonOf(raw)).toBe("UNSUPPORTED_PROTOCOL");
   });
 
+  it.each(["abcdef", "https://hello", "https://example.", "https://.com"])(
+    "rejects hostnames that are not a full domain: %s",
+    (raw) => {
+      expect(reasonOf(raw)).toBe("INVALID_HOST");
+    },
+  );
+
+  it.each([
+    "https://example.com",
+    "https://blog.example.co.uk/path",
+    "http://192.168.1.10:8080",
+    "http://localhost:3000",
+  ])("accepts hosts that are a full domain, an IPv4 address or localhost: %s", (raw) => {
+    expect(reasonOf(raw)).toBeNull();
+  });
+
   it("rejects embedded credentials", () => {
     expect(reasonOf("https://user:pass@example.com")).toBe("HAS_CREDENTIALS");
     expect(reasonOf("https://user@example.com")).toBe("HAS_CREDENTIALS");
