@@ -58,3 +58,4 @@ Open `http://localhost:3000`
 - Pending database migrations are applied automatically when the container starts.
 - The SQLite database is stored in the `db-data` Docker volume, so links and click counts survive restarts and rebuilds.
 - To stop and keep the data: `docker compose down`. To stop and delete the data: `docker compose down -v`.
+- At the main page, you will have a "Shorten" link to allow you tho shorten an specific URL, and a "Links" link that lists all shortened links, its destination (original URL), its number of clicks, created time and last clicked time.
