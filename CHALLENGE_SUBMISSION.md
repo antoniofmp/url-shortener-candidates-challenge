@@ -24,14 +24,16 @@ For the first phase I gave the agent as much context as possible by giving the p
 Some sample prompts I used with the agent are:
 Phase 1: Let's plan, without implementing, the following:
 - For the backend part, let's split it accordingly into the business rules domain, the application interfaces for storage and code genration and the adapters layer. Use the crypto module for generating random base 62 chars. We don't need rate limiting for now.
-In the DB table, the columns are: id, original_url, shortened_url, created_at, last_clicked_at, and click_count. Using the Router actions is enough. We have to validate that inputs are valid URLs. We also need to create a tests suite for unnit and integration tests.
-Let's also use a 302 redirect status instead of 301, because 301 is cached permanently by browsers and it would not be possible to count the number of clicks. We need to comply with a SOLID and clean architecture. 
+In the DB table, the columns are: id, original_url, shortened_url, created_at, last_clicked_at, and click_count. Using the Router actions is enough. We have to validate that inputs are valid URLs. We also need to create a tests suite using vitest for unit and integration tests.
+Let's also use a 302 redirect status instead of 301, because 301 is cached permanently by browsers and it would not be possible to count the number of clicks. We need to comply with a SOLID and clean architecture. Assume the dates in UTC for global consistency. Check the health of the docker image every 30 seconds.
 - For the web, use reusable blocs using shadcn style, a thin loading bar at the top but don't spend too much time in styling it very nicely since this is a few hours task. Replace the intern single page and global Map with a layered web app that delegates all logic to the engine use cases. The web app talks to the server through React Router, where POST / is the form submit, handled by a route action, GET /links is rendered by a route loader and GET /s/:code is the public short link that redirects. Add config validation unit tests.
 
-Phase 2:
 Expect some back and forth between the agent and myself, where the agent asks some key questions with some options and I reply what I consider the best approach.
 After this, I asked the AI to give me the list of files that would be edited or added, and once I reviewed each step that will be taken in each of them, I asked the agent to implement it, first backend part, then frontend part.
 Afterwards, I reviewed file by file and, when satified, commited a piece, otherwise looped back with the agent in order to iterate on a specific peace of the code (like rejecting single word hostnames). I finally checked the tests are ok by running pnpm test, as well as running pnpm typecheck.
+
+Phase 2:
+Instruct the agent to implement the full plan, and at the end, review each file and make sure it aligns with my expectations and also test the whole flow myself. When something goes unexpected I notify the agent, explain the situation and iterate on solving that specific bug, followin the same approach as in phase 1.
 
 
 ## Feedback

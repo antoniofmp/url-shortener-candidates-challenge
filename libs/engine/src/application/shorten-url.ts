@@ -59,7 +59,6 @@ export class ShortenUrl {
       if (result.status === "created" || result.status === "original_exists") {
         return result.url;
       }
-      // "code_taken": loop and draw another code.
     }
 
     throw new CodeGenerationError();
